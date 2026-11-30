@@ -6,6 +6,7 @@ import com.cregis.sdk.core.sign.Signer;
 import com.cregis.sdk.dto.request.*;
 import com.cregis.sdk.dto.response.*;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
@@ -34,10 +35,10 @@ import static org.junit.jupiter.api.Assertions.*;
  */
 class CregisClientIT {
 
-    // ========== 测试凭证 ==========
-    private static final String APP_ID = "5c6bef2e-3da7-4d7f-9bed-9d198b9b9e16";
-    private static final String APP_SECRET = "sk_mo4bd1bum5dv0s4k";
-    private static final String AUTHORIZATION_ID = "dd28de60-6061-4c3d-9ea2-3553951db5f9";
+    // ========== 测试凭证（仅从环境变量读取，不写入源码） ==========
+    private static final String APP_ID = System.getenv("CREGIS_APP_ID");
+    private static final String APP_SECRET = System.getenv("CREGIS_APP_SECRET");
+    private static final String AUTHORIZATION_ID = System.getenv("CREGIS_AUTHORIZATION_ID");
 
     private static final String TEST_ENV = System.getenv("TEST_ENV");
 
@@ -65,6 +66,13 @@ class CregisClientIT {
 
     @BeforeAll
     static void setUp() throws Exception {
+        // Credentials are env-only. Skip (don't fail) when they're absent so a
+        // local run without secrets doesn't error out.
+        Assumptions.assumeTrue(
+                APP_ID != null && !APP_ID.isEmpty()
+                        && APP_SECRET != null && !APP_SECRET.isEmpty(),
+                "CREGIS_APP_ID / CREGIS_APP_SECRET not set — skipping integration tests");
+
         // 健康检查预检
         checkServiceReachable();
 
@@ -80,8 +88,6 @@ class CregisClientIT {
         System.out.println("========================================");
         System.out.println("Cregis SDK Integration Test");
         System.out.println("Base URL: " + BASE_URL);
-        System.out.println("App ID: " + APP_ID);
-        System.out.println("Authorization ID: " + AUTHORIZATION_ID);
         System.out.println("========================================");
     }
 
@@ -446,9 +452,6 @@ class CregisClientIT {
             assertNotNull(basicMap.get("timestamp"));
             assertNotNull(basicMap.get("nonce"));
             assertNotNull(basicMap.get("signature"));
-
-            System.out.println("[Signature] Request body: " + jsonBody);
-            System.out.println("[Signature] Basic: " + basicMap);
         }
 
         @Test
@@ -465,8 +468,6 @@ class CregisClientIT {
             @SuppressWarnings("unchecked")
             Map<String, Object> basicMap = (Map<String, Object>) parsed.get("basic");
             assertEquals(AUTHORIZATION_ID, basicMap.get("authorizationId"));
-
-            System.out.println("[Signature] Resource request body: " + jsonBody);
         }
     }
 
