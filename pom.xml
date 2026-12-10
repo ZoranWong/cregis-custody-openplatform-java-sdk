@@ -80,6 +80,17 @@
             </dependency>
 
             <!-- Jackson -->
+            <!-- BOM 置于前面：databind 只声明自家族内 annotations / core 的版本，
+                 单独钉 databind 会留下 annotations / core 由别处（spring-boot-dependencies
+                 的 jackson-bom）注入的旧版本，2.21 的 JsonSerializeAs 注解缺失，
+                 ObjectMapper 静态初始化直接 NoClassDefFoundError。 -->
+            <dependency>
+                <groupId>com.fasterxml.jackson</groupId>
+                <artifactId>jackson-bom</artifactId>
+                <version>${jackson.version}</version>
+                <type>pom</type>
+                <scope>import</scope>
+            </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
                 <artifactId>jackson-databind</artifactId>
