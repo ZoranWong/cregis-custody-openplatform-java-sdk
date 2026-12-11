@@ -48,6 +48,12 @@
 
         <!-- Dependency versions -->
         <okhttp.version>4.12.0</okhttp.version>
+        <!--
+            Jackson 2.22.3: fixes CVE-2026-89425 (jackson-core, pulled in transitively
+            via jackson-databind) plus the 2.21.x-line advisories (GHSA-7hhh-6rmp-j9qf /
+            GHSA-p6pp-m3f8-5c89). A single jackson.version drives the whole family via
+            the jackson-bom import below, so core/databind/annotations/datatype stay in sync.
+        -->
         <jackson.version>2.22.3</jackson.version>
         <lombok.version>1.18.42</lombok.version>
         <slf4j.version>2.0.16</slf4j.version>
