@@ -48,7 +48,18 @@
 
         <!-- Dependency versions -->
         <okhttp.version>4.12.0</okhttp.version>
-        <jackson.version>2.21.1</jackson.version>
+        <!--
+            Jackson 2.21.9: jackson-core 2.21.4 (the minimum fixing CVE-2026-68494) is still
+            affected by GHSA-7hhh-6rmp-j9qf / GHSA-p6pp-m3f8-5c89, fixed only in 2.21.7.
+            2.21.9 is the patched release of the same 2.21 line, so the 2.21.4 baseline is
+            kept and no direct jackson-core dependency is added (databind pulls it in).
+            (This branch's original target, 2.21.1 for CVE-2026-18401, is already satisfied
+            by 2.21.9 — see JacksonStreamReadConstraintsTest for the regression guard.)
+        -->
+        <jackson.version>2.21.9</jackson.version>
+        <jackson.core.version>${jackson.version}</jackson.core.version>
+        <!-- jackson-annotations is versioned independently by Jackson (2.21 line). -->
+        <jackson.annotations.version>2.21</jackson.annotations.version>
         <lombok.version>1.18.42</lombok.version>
         <slf4j.version>2.0.16</slf4j.version>
         <netty.version>4.1.115.Final</netty.version>
@@ -90,6 +101,16 @@
                 <version>${jackson.version}</version>
                 <type>pom</type>
                 <scope>import</scope>
+            </dependency>
+            <dependency>
+                <groupId>com.fasterxml.jackson.core</groupId>
+                <artifactId>jackson-core</artifactId>
+                <version>${jackson.core.version}</version>
+            </dependency>
+            <dependency>
+                <groupId>com.fasterxml.jackson.core</groupId>
+                <artifactId>jackson-annotations</artifactId>
+                <version>${jackson.annotations.version}</version>
             </dependency>
             <dependency>
                 <groupId>com.fasterxml.jackson.core</groupId>
