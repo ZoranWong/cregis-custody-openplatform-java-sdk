@@ -1,0 +1,99 @@
+name: Java SDK CI
+
+# 该工作流服务于「Java SDK 独立仓库」场景（仓库根 = openplatform-sdk/java/）。
+# 在 monorepo 内放于 openplatform-sdk/java/.github/ 不会被触发（monorepo 用根 .github）；
+# 当 SDK 抽成独立公开仓库后，它就在仓库根正常生效。
+#
+# 作用：① 构建+测试 ② 依赖安全扫描（OSV，HIGH/CRITICAL 拦截）③ 打 tag 发布到 Maven Central。
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'java-sdk-v*' ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: 'Release version (e.g. 1.0.0). 留空=仅构建。'
+        required: false
+        type: string
+
+concurrency:
+  group: java-sdk-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build & test (JDK 21)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+      - name: Build, test & package
+        run: ./mvnw -B -pl cregis-sdk-core -am clean verify
+
+  security:
+    name: Dependency security scan (OSV)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: osv-scanner (fails on HIGH/CRITICAL)
+        uses: google/osv-scanner-action/osv-scanner-action@v1
+        with:
+          scan-args: |-
+            -L cregis-sdk-core/pom.xml
+            -L pom.xml
+
+  release:
+    name: Release to Maven Central
+    needs: [ build, security ]
+    if: startsWith(github.ref, 'refs/tags/java-sdk-v') || (github.event_name == 'workflow_dispatch' && inputs.release_version != '')
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: maven
+          server-id: central
+          server-username: CENTRAL_USERNAME
+          server-password: CENTRAL_PASSWORD
+          gpg-private-key: ${{ secrets.GPG_PRIVATE_KEY }}
+          gpg-passphrase: GPG_PASSPHRASE
+      - name: Resolve version
+        id: ver
+        run: |
+          if [ -n "${{ inputs.release_version }}" ]; then
+            echo "version=${{ inputs.release_version }}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=${GITHUB_REF_NAME#java-sdk-v}" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Configure git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+      - name: Set version
+        run: ./mvnw -B versions:set -DnewVersion=${{ steps.ver.outputs.version }} -DgenerateBackupPoms=false
+      - name: Publish to Central
+        env:
+          CENTRAL_USERNAME: ${{ secrets.CENTRAL_USERNAME }}
+          CENTRAL_PASSWORD: ${{ secrets.CENTRAL_PASSWORD }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+        run: ./mvnw -B -Prelease -Dcentral.autoPublish=true -Dcentral.waitUntil=published deploy
+      - name: Tag release
+        run: |
+          tag="java-sdk-v${{ steps.ver.outputs.version }}"
+          if git rev-parse "$tag" >/dev/null 2>&1; then echo "tag exists"; else
+            git tag -a "$tag" -m "Java SDK release ${{ steps.ver.outputs.version }}"
+            git push origin "$tag"
+          fi

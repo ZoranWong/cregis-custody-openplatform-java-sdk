@@ -1,0 +1,31 @@
+jdk:
+  - openjdk21
+# This file is used when the SDK is published as its OWN GitHub repo (the repo
+# root is openplatform-sdk/java/). In the monorepo the root jitpack.yml is used.
+# It only builds the core module.
+#
+# A pinned Maven is downloaded explicitly because:
+#  * The JitPack image's own `mvn` is older than 3.6.3 on some images, and
+#    maven-compiler-plugin 3.13.0 refuses to load there ("requires Maven 3.6.3").
+#  * ./mvnw downloads from repo.maven.apache.org, which intermittently returns a
+#    truncated zip on JitPack.
+install:
+  - |
+    set -e
+    MVN_VERSION=3.9.9
+    MVN_DIR=/tmp/apache-maven-$MVN_VERSION
+    if [ ! -x "$MVN_DIR/bin/mvn" ]; then
+      for url in \
+        "https://repo1.maven.org/maven2/org/apache/maven/apache-maven/$MVN_VERSION/apache-maven-$MVN_VERSION-bin.zip" \
+        "https://archive.apache.org/dist/maven/maven-3/$MVN_VERSION/binaries/apache-maven-$MVN_VERSION-bin.zip"; do
+        echo "Downloading Maven from $url"
+        if curl -fsSL --retry 5 --retry-delay 2 -o /tmp/maven.zip "$url" \
+           && unzip -tq /tmp/maven.zip >/dev/null 2>&1; then
+          unzip -q -o /tmp/maven.zip -d /tmp && break
+        fi
+        echo "Download from $url failed or was corrupt, trying next mirror"
+      done
+    fi
+    [ -x "$MVN_DIR/bin/mvn" ] || { echo "Could not obtain Maven $MVN_VERSION"; exit 1; }
+    "$MVN_DIR/bin/mvn" -v
+    "$MVN_DIR/bin/mvn" -B clean install -DskipTests -pl cregis-sdk-core -am

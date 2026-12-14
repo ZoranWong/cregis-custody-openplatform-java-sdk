@@ -11,7 +11,7 @@
 #   1. GPG key:      gpg --full-generate-key   (RSA 4096, no expiry recommended)
 #   2. Publish key:  gpg --keyserver keyserver.ubuntu.com --send-keys <KEY_ID>
 #   3. Central token: https://central.sonatype.com/account -> Generate User Token
-#      Put it in ~/.m2/settings.xml (see openplatform-sdk/java/RELEASE.md) or export
+#      Put it in ~/.m2/settings.xml (see RELEASE.md) or export
 #      CENTRAL_USERNAME / CENTRAL_PASSWORD.
 #   4. Namespace com.cregis must already be verified on Central (it is, 1.0.0 shipped).
 #
@@ -22,8 +22,17 @@
 set -euo pipefail
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 SDK_DIR="$SCRIPT_DIR"
+# Works in two layouts:
+#   1) standalone SDK repo  — this script lives at the repo root (git top == SCRIPT_DIR)
+#   2) monorepo subdirectory — openplatform-sdk/java/ inside a larger git repo
+# `git rev-parse --show-toplevel` returns the right root in BOTH cases, so we no
+# longer hard-code a "../../.." depth that would break when the SDK is published
+# as its own repository.
+REPO_ROOT="$(git -C "$SCRIPT_DIR" rev-parse --show-toplevel 2>/dev/null || echo "$SCRIPT_DIR")"
+# Path of the SDK relative to the repo root (used for the clean-tree check and
+# the dirty-error message). "openplatform-sdk/java" in the monorepo; "." standalone.
+SDK_REL="$(realpath --relative-to="$REPO_ROOT" "$SDK_DIR" 2>/dev/null || python3 -c 'import os,sys;print(os.path.relpath(sys.argv[1],sys.argv[2]))' "$SDK_DIR" "$REPO_ROOT" 2>/dev/null || echo ".")"
 CENTRAL_URL="https://repo1.maven.org/maven2/com/cregis/cregis-sdk-core"
 
 AUTO_PUBLISH=false
@@ -35,7 +44,7 @@ for arg in "$@"; do
     --auto)    AUTO_PUBLISH=true ;;
     --dry-run) DRY_RUN=true ;;
     -h|--help)
-      sed -n '2,26p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,20p' "$0" | sed 's/^# \{0,1\}//'
       exit 0 ;;
     *)         VERSION="$arg" ;;
   esac
@@ -73,7 +82,7 @@ if [[ -z "${JAVA_HOME:-}" ]]; then
     [[ -n "$candidate" && -x "$candidate/bin/javac" ]] && { export JAVA_HOME="$candidate"; break; }
   done
 fi
-[[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/javac" ]] || fail "JAVA_HOME not set and no usable JDK found (see openplatform-sdk/java/RELEASE.md)"
+[[ -n "${JAVA_HOME:-}" && -x "$JAVA_HOME/bin/javac" ]] || fail "JAVA_HOME not set and no usable JDK found (see RELEASE.md)"
 export PATH="$JAVA_HOME/bin:$PATH"
 info "using JDK: $($JAVA_HOME/bin/java -version 2>&1 | head -1)"
 
@@ -89,8 +98,8 @@ ok "version $VERSION is not on Central yet"
 # 3. Working tree must be clean (the release commit must contain exactly
 #    what was published)
 # ---------------------------------------------------------------------------
-if [[ "$DRY_RUN" != true ]] && ! git -C "$REPO_ROOT" diff --quiet -- openplatform-sdk/java; then
-  fail "openplatform-sdk/java has uncommitted changes. Commit them first so the tag matches the artifacts."
+if [[ "$DRY_RUN" != true ]] && ! git -C "$REPO_ROOT" diff --quiet -- "$SDK_REL"; then
+  fail "$SDK_REL has uncommitted changes. Commit them first so the tag matches the artifacts."
 fi
 
 # ---------------------------------------------------------------------------
