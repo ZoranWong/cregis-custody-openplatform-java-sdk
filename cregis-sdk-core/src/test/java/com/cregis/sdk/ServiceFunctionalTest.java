@@ -117,6 +117,27 @@ class ServiceFunctionalTest {
     }
 
     @Test
+    @DisplayName("getUnitAddressByAccount: balanceGt in body, balance/accountId parsed from VO")
+    void getUnitAddressByAccountBalance() throws Exception {
+        enqueueSuccess("{\"records\":[{\"address\":\"TXk9i\",\"coinId\":\"USDT\",\"network\":\"TRON\",\"accountId\":\"acc_x\",\"balance\":\"5000000000\"}],\"total\":37,\"current\":1,\"size\":10,\"pages\":4}");
+        TreasuryService svc = new TreasuryService(config, http);
+
+        PageResponse<UnitAddressResponse> result = svc.getUnitAddressByAccount(
+                RAK, 77232L, GetUnitAddressRequest.builder().unitId(5012L).balanceGt("0").build());
+
+        RecordedRequest req = server.takeRequest();
+        assertEquals("/api/thirdparty/treasury/address-by-account/77232", req.getPath());
+        String body = req.getBody().readUtf8();
+        assertTrue(body.contains("\"balanceGt\":\"0\""));
+        assertTrue(body.contains("\"unitId\":5012"));
+
+        UnitAddressResponse vo = result.getRecords().get(0);
+        assertEquals("5000000000", vo.getBalance());   // 链上最小单位
+        assertEquals("acc_x", vo.getAccountId());       // VO 字段名
+        assertEquals("USDT", vo.getCoinId());
+    }
+
+    @Test
     @DisplayName("createPayout parses an audit task response")
     void createPayout() throws Exception {
         enqueueSuccess("{\"id\":1,\"taskId\":\"T-1\",\"state\":\"AUDITING\"}");

@@ -225,7 +225,12 @@ public class TreasuryService {
     /**
      * Get unit addresses (查询单位地址).
      * POST /api/thirdparty/treasury/address
+     *
+     * @deprecated 上游已删除按 accountType 的旧接口（/api/third-party/get-unit-address/{key}）。
+     *     请改用 {@link #getUnitAddressByAccount(String, Long, GetUnitAddressRequest)}——
+     *     按账户（cusAccountId）查询，币种/网络由账户决定，并返回含 {@code balance} 的 VO。
      */
+    @Deprecated
     public PageResponse<UnitAddressResponse> getUnitAddress(String authorizationId, GetUnitAddressRequest request) {
         Map<String, Object> business = objectMapper.convertValue(request, Map.class);
         Map<String, Object> basic = Signer.buildBasicInfoWithAuthorization(
@@ -238,6 +243,8 @@ public class TreasuryService {
         return httpClient.post(url, jsonBody, new TypeReference<PageResponse<UnitAddressResponse>>() {});
     }
 
+    /** @deprecated 同 {@link #getUnitAddress(String, GetUnitAddressRequest)}，改用 getUnitAddressByAccountAsync。 */
+    @Deprecated
     public CompletableFuture<PageResponse<UnitAddressResponse>> getUnitAddressAsync(String authorizationId, GetUnitAddressRequest request) {
         Map<String, Object> business = objectMapper.convertValue(request, Map.class);
         Map<String, Object> basic = Signer.buildBasicInfoWithAuthorization(
@@ -249,8 +256,11 @@ public class TreasuryService {
     }
 
     /**
-     * Get unit addresses by account id (根据账户id查询地址).
+     * Get unit addresses by account id (按账户查询可用地址，含链上余额).
      * POST /api/thirdparty/treasury/address-by-account/{cusAccountId}
+     *
+     * <p>币种/网络由账户决定，无需也不应在 {@link GetUnitAddressRequest} 上传 coinId/network。
+     * 传入 {@code balanceGt} 时按余额过滤（严格大于、余额降序）；否则按创建时间倒序并回填本页余额。
      */
     public PageResponse<UnitAddressResponse> getUnitAddressByAccount(String authorizationId, Long cusAccountId, GetUnitAddressRequest request) {
         Map<String, Object> business = objectMapper.convertValue(request, Map.class);
@@ -262,6 +272,17 @@ public class TreasuryService {
         log.debug("POST {}", url);
 
         return httpClient.post(url, jsonBody, new TypeReference<PageResponse<UnitAddressResponse>>() {});
+    }
+
+    /** 异步版 {@link #getUnitAddressByAccount(String, Long, GetUnitAddressRequest)}。 */
+    public CompletableFuture<PageResponse<UnitAddressResponse>> getUnitAddressByAccountAsync(String authorizationId, Long cusAccountId, GetUnitAddressRequest request) {
+        Map<String, Object> business = objectMapper.convertValue(request, Map.class);
+        Map<String, Object> basic = Signer.buildBasicInfoWithAuthorization(
+                config.getAppId(), config.getAppSecret(), authorizationId, business);
+        String jsonBody = Signer.buildSignatureBody(basic, business);
+
+        String url = config.getBaseUrl() + "/api/thirdparty/treasury/address-by-account/" + cusAccountId;
+        return httpClient.postAsync(url, jsonBody, new TypeReference<PageResponse<UnitAddressResponse>>() {});
     }
 
     /**

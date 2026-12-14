@@ -2,7 +2,7 @@
 
 Cregis 托管开放平台官方 Java SDK，覆盖 **OAuth 授权、财务单元、地址、币种/资金控制/白名单、出金/归集、审批、商户与企业用户、Board、交易记录、回调验签** 全部业务接口。所有接口均提供同步与异步（`CompletableFuture`）两种调用方式。
 
-**当前版本：1.2.8**
+**当前版本：1.2.9**
 
 ---
 
@@ -43,7 +43,7 @@ Cregis 托管开放平台官方 Java SDK，覆盖 **OAuth 授权、财务单元�
 <dependency>
     <groupId>com.cregis</groupId>
     <artifactId>cregis-sdk-core</artifactId>
-    <version>1.2.8</version>
+    <version>1.2.9</version>
 </dependency>
 ```
 
@@ -185,12 +185,18 @@ client.transaction().submitTask(authorizationId, task.getTaskId(),
 
 | 方法 | 说明 | 返回字段要点 | 可能业务码 |
 |------|------|------|------|
-| `PageResponse<UnitAddressResponse> getUnitAddress(String, GetUnitAddressRequest)` | 按 unit 查询地址（分页） | `PageResponse<UnitAddressResponse>`：`status` / `available` / `holdFrozen` / `address` | `400011`、`400103` |
-| `PageResponse<UnitAddressResponse> getUnitAddressByAccount(String, Long cusAccountId, GetUnitAddressRequest)` | 按账户查询地址（分页） | 同上 | `400042`、`400103` |
+| `PageResponse<UnitAddressResponse> getUnitAddressByAccount(String, Long cusAccountId, GetUnitAddressRequest)` | **按账户查询可用地址（分页，含链上余额）** | `UnitAddressResponse`：`address` / `coinId` / `network` / `status` / `holdAmount` / **`balance`**（链上余额，最小单位字符串） | `400042`、`400103`、`400006`、`400441` |
+| `PageResponse<UnitAddressResponse> getUnitAddress(String, GetUnitAddressRequest)` | ⚠️**已废弃**：按 accountType 查询（上游旧接口已删除，调用将失败） | 改用 `getUnitAddressByAccount` | — |
 | `AccountAddressResponse[] createUnitAddress(String, CreateUnitAddressRequest)` | 按账户类型创建地址，返回新建地址（1.2.6 起由 `void` 修正） | `AccountAddressResponse[]`：`address` / `status` / `cusAccountId` | `400006`、`400012`、`400103` |
 | `List<AccountAddressResponse> createUnitAddressByAccount(String, Long cusAccountId, Integer number)` | 按账户创建地址，返回新建地址（1.2.6 起元素类型改为 `AccountAddressResponse`） | `List<AccountAddressResponse>`：同上 | `400012`、`400103` |
 
-`GetUnitAddressRequest` 需同时提供 `unitId`、`accountType`、`coinId`、`network` 才能拿到结果。
+**地址查询（v1 破坏性变更，2026-12-14）：**
+- `getUnitAddressByAccount` 走 `POST /api/thirdparty/treasury/address-by-account/{cusAccountId}`，币种/网络**由账户（cusAccountId）决定**，`GetUnitAddressRequest` 的 `coinId` / `network` **已废弃、传入会被忽略**。
+- 新增 `balanceGt`（链上最小单位，十进制字符串）：
+  - **传** → 余额过滤（`balance > balanceGt`，严格大于，按余额降序；`total` 取上游过滤后的总数，本页条数可能小于 `pageSize`；上游查询失败返回 `400441`，不降级）。
+  - **不传** → 按创建时间倒序，并回填本页 `balance`（查不到置 `"0"`）。
+- 响应 `UnitAddressResponse` 新增 `balance`（链上最小单位，如 USDT-TRC20 精度 6，`"5000000000"` = 5000 USDT），账户 ID 字段为 `accountId`。
+- ⚠️ 旧 `getUnitAddress()`（走已删除的 `/treasury/address`）已标 `@Deprecated`，请迁移到 `getUnitAddressByAccount()`。
 
 ### 币种 / 资金控制 / 白名单
 
@@ -356,6 +362,14 @@ try {
 CI 发布：GitHub Actions → **Release Java SDK** → 输入版本号（需先配置仓库 Secrets，见 `RELEASE.md`）。
 
 ## 版本与变更
+
+### 1.2.9
+
+- **地址查询破坏性变更**（对接 custody 新接口 `POST /api/third-party/get-unit-address/{resourceAccessKey}/{cusAccountId}`）：
+  - `getUnitAddressByAccount` 响应 `UnitAddressResponse` 新增 `balance`（链上余额，最小单位字符串），账户 ID 字段对齐为 `accountId`（`vaultAccountId` 标 `@Deprecated`）。
+  - `GetUnitAddressRequest` 新增 `balanceGt`（余额阈值，链上最小单位）；`coinId` / `network` 标 `@Deprecated`（由账户决定，传入被忽略）。
+  - 新增 `getUnitAddressByAccountAsync`。
+  - `getUnitAddress` / `getUnitAddressAsync` 标 `@Deprecated`（上游旧接口 `/treasury/address` 已删除），请迁移到 `getUnitAddressByAccount`。
 
 ### 1.2.8
 

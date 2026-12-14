@@ -5,7 +5,7 @@ import lombok.Data;
 
 /**
  * Unit address response (单位地址).
- * Maps to OpenAPI `ProjectUnitAccountAddress`.
+ * Maps to OpenAPI `AccountAddressVO`（v1 起为 VO，含链上余额 {@code balance}）。
  */
 @Data
 @JsonIgnoreProperties(ignoreUnknown = true)
@@ -15,6 +15,10 @@ public class UnitAddressResponse {
     private String vaultCode;
     private Long projectId;
     private String address;
+    /** TrustVault 账户 ID（VO 字段名；旧实体字段名为 vaultAccountId） */
+    private String accountId;
+    /** @deprecated 旧实体字段名，VO 已改为 accountId */
+    @Deprecated
     private String vaultAccountId;
     private Long cusAccountId;
     private Long treasuryUnitId;
@@ -46,4 +50,9 @@ public class UnitAddressResponse {
     private String coolingEndTime;
     private String createTime;
     private String updateTime;
+    /**
+     * 链上余额（链上最小单位，十进制字符串）。如 USDT-TRC20 精度 6 位，"5000000000" 即 5000 USDT。
+     * 不过滤路径查不到时置 "0"；过滤路径必为 &gt; balanceGt 的值。
+     */
+    private String balance;
 }
