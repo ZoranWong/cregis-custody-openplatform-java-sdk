@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Cregis Custody OpenPlatform · Java SDK</title>
+  <style>
+    :root { --fg:#1a1f2b; --muted:#5b6474; --bg:#0f1420; --card:#151c2c; --line:#26304a; --accent:#4f8cff; --accent2:#7dd3fc; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
+           color:#e6edf7; background: radial-gradient(1200px 600px at 20% -10%, #1c2a49 0%, var(--bg) 55%) fixed; line-height:1.6; }
+    .wrap { max-width: 900px; margin: 0 auto; padding: 56px 24px 80px; }
+    h1 { font-size: 2.2rem; margin: 0 0 8px; letter-spacing:-.02em; }
+    .sub { color: var(--accent2); font-size: 1.05rem; margin-bottom: 32px; }
+    .badge { display:inline-block; padding:2px 10px; border:1px solid var(--line); border-radius:999px; font-size:.78rem; color:var(--muted); margin-left:8px; vertical-align:middle; }
+    .grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap:16px; margin: 28px 0; }
+    .card { background: var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; }
+    .card h3 { margin:0 0 6px; font-size:1.02rem; }
+    .card p { margin:0; color:var(--muted); font-size:.92rem; }
+    h2 { font-size:1.25rem; margin:36px 0 12px; border-left:3px solid var(--accent); padding-left:10px; }
+    pre { background:#0b1120; border:1px solid var(--line); border-radius:10px; padding:14px 16px; overflow:auto; font-size:.88rem; }
+    code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    a { color: var(--accent); text-decoration:none; }
+    a:hover { text-decoration: underline; }
+    ul { padding-left: 1.2em; }
+    li { margin: 4px 0; }
+    .links { display:flex; gap:18px; flex-wrap:wrap; margin-top:10px; }
+    footer { margin-top:48px; color:var(--muted); font-size:.85rem; border-top:1px solid var(--line); padding-top:18px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>Cregis Custody OpenPlatform <span class="badge">Java SDK</span></h1>
+    <div class="sub">银行级加密资产托管开放平台 · Java SDK 官方对接主页</div>
+
+    <div class="grid">
+      <div class="card"><h3>🔐 OAuth 授权</h3><p>获取授权地址、授权记录，与托管平台安全协作。</p></div>
+      <div class="card"><h3>🏦 财务单元 / 地址</h3><p>创建与查询财务单元、按账户查询可用地址与链上余额。</p></div>
+      <div class="card"><h3>💸 出金 / 归集 / 审批</h3><p>出金、归集、提交审批与任务查询。</p></div>
+      <div class="card"><h3>🧩 回调验签</h3><p>HMAC-SHA256 回调签名校验，防篡改。</p></div>
+    </div>
+
+    <h2>安装</h2>
+    <pre><code>&lt;!-- Maven --&gt;
+&lt;dependency&gt;
+  &lt;groupId&gt;com.cregis&lt;/groupId&gt;
+  &lt;artifactId&gt;cregis-sdk-core&lt;/artifactId&gt;
+  &lt;version&gt;1.2.9&lt;/version&gt;
+&lt;/dependency&gt;</code></pre>
+
+    <h2>快速开始</h2>
+    <pre><code>SdkConfig config = SdkConfig.builder()
+        .appId("your-app-id")
+        .appSecret("your-app-secret")
+        .baseUrl("https://custody-sit.cregis.ae/openplatform")
+        .build();
+
+CregisClient client = new CregisClient(config);</code></pre>
+
+    <h2>文档</h2>
+    <ul>
+      <li><a href="https://github.com/ZoranWong/cregis-custody-openplatform-java-sdk#readme">README（API Reference / 认证与签名 / 错误处理）</a></li>
+      <li><a href="unit-address-query.html">地址查询（按账户 ID，含链上余额）对接指南</a></li>
+      <li><a href="https://github.com/ZoranWong/cregis-custody-openplatform-java-sdk/blob/main/RELEASE.md">发布指南（Maven Central）</a></li>
+    </ul>
+
+    <h2>链接</h2>
+    <div class="links">
+      <a href="https://github.com/ZoranWong/cregis-custody-openplatform-java-sdk">GitHub 仓库</a>
+      <a href="https://jitpack.io/#ZoranWong/cregis-custody-openplatform-java-sdk">JitPack 构建</a>
+      <a href="https://central.sonatype.com/artifact/com.cregis/cregis-sdk-core">Maven Central</a>
+    </div>
+
+    <footer>
+      Cregis Custody OpenPlatform Java SDK · 文档随仓库版本更新，最新以 GitHub 仓库为准。
+    </footer>
+  </div>
+</body>
+</html>

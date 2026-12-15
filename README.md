@@ -197,6 +197,7 @@ client.transaction().submitTask(authorizationId, task.getTaskId(),
   - **不传** → 按创建时间倒序，并回填本页 `balance`（查不到置 `"0"`）。
 - 响应 `UnitAddressResponse` 新增 `balance`（链上最小单位，如 USDT-TRC20 精度 6，`"5000000000"` = 5000 USDT），账户 ID 字段为 `accountId`。
 - ⚠️ 旧 `getUnitAddress()`（走已删除的 `/treasury/address`）已标 `@Deprecated`，请迁移到 `getUnitAddressByAccount()`。
+- 📖 完整对接说明（字段、两条查询路径、响应示例、错误码、SDK 示例）：[`docs/unit-address-query.md`](docs/unit-address-query.md)
 
 ### 币种 / 资金控制 / 白名单
 
