@@ -38,15 +38,15 @@ jobs:
 
   security:
     name: Dependency security scan (OSV)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: osv-scanner (fails on HIGH/CRITICAL)
-        uses: google/osv-scanner-action/osv-scanner-action@v1
-        with:
-          scan-args: |-
-            -L cregis-sdk-core/pom.xml
-            -L pom.xml
+    permissions:
+      actions: read
+      security-events: write
+      contents: read
+    uses: google/osv-scanner-action/.github/workflows/osv-scanner-reusable.yml@v2.7.1
+    with:
+      scan-args: |-
+        --recursive
+        ./
 
   release:
     name: Release to Maven Central
